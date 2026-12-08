@@ -5,163 +5,61 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Widget Tasas BCV / USDT</title>
 <style>
-  :root {
-    --bg: #0f172a; --card: #111827; --line: #1f2937;
-    --txt: #e5e7eb; --muted: #9ca3af;
-    --bcv: #22c55e; --usdt: #f59e0b; --err: #ef4444;
+  html, body { margin: 0; background: transparent; }
+
+  .tw { display: flex; gap: 12px; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
+  .tw-box {
+    flex: 1 1 0; min-width: 0;
+    background: transparent;
+    border: 1px solid currentColor; border-radius: 12px;
+    padding: 12px 14px; text-align: center;
   }
-  * { box-sizing: border-box; }
-  body { margin: 0; min-height: 100vh; display: grid; place-items: center;
-         background: var(--bg); font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; color: var(--txt); }
-
-  .tw { width: 340px; background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 18px; box-shadow: 0 10px 30px rgba(0,0,0,.35); }
-  .tw-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
-  .tw-title { font-size: 15px; font-weight: 600; }
-  .tw-btn { background: transparent; border: 1px solid var(--line); color: var(--muted); border-radius: 8px; padding: 4px 8px; cursor: pointer; font-size: 13px; }
-  .tw-btn:hover { color: var(--txt); }
-  .tw-btn.spin span { display: inline-block; animation: spin 1s linear infinite; }
-  @keyframes spin { to { transform: rotate(360deg); } }
-
-  .tw-rate { display: flex; justify-content: space-between; align-items: center; padding: 12px; border-radius: 12px; background: rgba(255,255,255,.03); margin-bottom: 8px; border-left: 4px solid; }
-  .tw-rate.bcv { border-color: var(--bcv); }
-  .tw-rate.usdt { border-color: var(--usdt); }
-  .tw-label { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
-  .tw-src { font-size: 11px; color: var(--muted); }
-  .tw-val { font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; }
-  .tw-val small { font-size: 12px; color: var(--muted); font-weight: 500; }
-
-  .tw-gap { display: flex; justify-content: space-between; font-size: 13px; color: var(--muted); padding: 6px 4px 12px; }
-  .tw-gap b { color: var(--usdt); }
-
-  .tw-calc { border-top: 1px solid var(--line); padding-top: 12px; }
-  .tw-calc-row { display: flex; gap: 8px; margin-bottom: 8px; }
-  .tw-calc input, .tw-calc select { flex: 1; min-width: 0; background: #0b1220; border: 1px solid var(--line); color: var(--txt); border-radius: 8px; padding: 8px; font-size: 14px; }
-  .tw-calc select { flex: 0 0 110px; }
-  .tw-out { font-size: 13px; color: var(--muted); line-height: 1.6; font-variant-numeric: tabular-nums; }
-  .tw-out b { color: var(--txt); }
-
-  .tw-foot { margin-top: 12px; font-size: 11px; color: var(--muted); text-align: right; }
-  .tw-foot.err { color: var(--err); }
+  .tw-label { font-size: 12px; opacity: .7; text-transform: uppercase; letter-spacing: .05em; }
+  .tw-val { font-size: 24px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .tw-val small { font-size: 13px; font-weight: 500; opacity: .7; }
 </style>
 </head>
 <body>
 
 <div class="tw" id="tasasWidget">
-  <div class="tw-head">
-    <div class="tw-title">💱 Tasas del día</div>
-    <button class="tw-btn" id="twRefresh" title="Actualizar"><span>⟳</span></button>
-  </div>
-
-  <div class="tw-rate bcv">
-    <div><div class="tw-label">Dólar BCV</div><div class="tw-src" id="twBcvSrc">—</div></div>
+  <div class="tw-box">
+    <div class="tw-label">BCV</div>
     <div class="tw-val" id="twBcv">—</div>
   </div>
-
-  <div class="tw-rate usdt">
-    <div><div class="tw-label">USDT / VES</div><div class="tw-src" id="twUsdtSrc">—</div></div>
+  <div class="tw-box">
+    <div class="tw-label">USDT</div>
     <div class="tw-val" id="twUsdt">—</div>
   </div>
-
-  <div class="tw-gap"><span>Brecha cambiaria</span><b id="twGap">—</b></div>
-
-  <div class="tw-calc">
-    <div class="tw-calc-row">
-      <input type="number" id="twAmount" value="1" min="0" step="any" inputmode="decimal">
-      <select id="twDir">
-        <option value="usd">USD → Bs</option>
-        <option value="ves">Bs → USD</option>
-      </select>
-    </div>
-    <div class="tw-out" id="twOut"></div>
-  </div>
-
-  <div class="tw-foot" id="twFoot">Cargando…</div>
 </div>
 
 <script>
 (() => {
-  // ===== Configuración =====
-  const API_URL = '';            // <-- pon aquí tu endpoint. Vacío = usa SAMPLE (modo demo)
-  const REFRESH_MS = 5 * 60_000; // auto-refresh cada 5 min
-  const SAMPLE = {"success":true,"data":{"_id":"689fcea8a0b37dee43d158d3","tasa":936.9604,"fecha":"08-12-2026 10:48 AM","fuente":"BCV","__v":0},"usdt-ves":{"tasa":1110,"fecha":"08-12-2026 10:48 AM","fuente":"BINANCE"}};
+  const API_URL = '';            // <-- tu endpoint. Vacío = usa SAMPLE (demo)
+  const REFRESH_MS = 5 * 60_000;
+  const SAMPLE = {"success":true,"data":{"tasa":936.9604,"fuente":"BCV"},"usdt-ves":{"tasa":1110,"fuente":"BINANCE"}};
 
-  const $ = id => document.getElementById(id);
-  const fmt = (n, d = 2) => Number(n).toLocaleString('es-VE', { minimumFractionDigits: d, maximumFractionDigits: d });
-  let rates = null;
+  const fmt = n => Number(n).toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const bcvEl = document.getElementById('twBcv');
+  const usdtEl = document.getElementById('twUsdt');
 
-  // "08-12-2026 10:48 AM" viene en DD-MM-YYYY. new Date() lo interpretaría como MM-DD -> se parsea a mano.
-  function parseFecha(s) {
-    const m = /^(\d{2})-(\d{2})-(\d{4})\s+(\d{1,2}):(\d{2})\s*(AM|PM)$/i.exec(s || '');
-    if (!m) return null;
-    let [, dd, mm, yyyy, hh, mi, ap] = m;
-    hh = (+hh % 12) + (ap.toUpperCase() === 'PM' ? 12 : 0);
-    return new Date(+yyyy, +mm - 1, +dd, hh, +mi);
-  }
-  const fechaTxt = s => {
-    const d = parseFecha(s);
-    return d ? d.toLocaleString('es-VE', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) : (s || '');
-  };
-
-  function render(json) {
-    const bcv = Number(json?.data?.tasa);
-    const usdt = Number(json?.['usdt-ves']?.tasa);
-    if (!json?.success || !Number.isFinite(bcv) || !Number.isFinite(usdt) || bcv <= 0) {
-      throw new Error('Respuesta inválida de la API');
-    }
-    rates = { bcv, usdt };
-
-    $('twBcv').innerHTML  = `${fmt(bcv, 4)} <small>Bs</small>`;
-    $('twUsdt').innerHTML = `${fmt(usdt, 2)} <small>Bs</small>`;
-    $('twBcvSrc').textContent  = `${json.data.fuente} · ${fechaTxt(json.data.fecha)}`;
-    $('twUsdtSrc').textContent = `${json['usdt-ves'].fuente} · ${fechaTxt(json['usdt-ves'].fecha)}`;
-    $('twGap').textContent = `${fmt((usdt / bcv - 1) * 100, 2)} %`;
-    calc();
-  }
-
-  function calc() {
-    if (!rates) return;
-    const amt = parseFloat($('twAmount').value) || 0;
-    const toBs = $('twDir').value === 'usd';
-    const line = (label, r) => toBs
-      ? `${label}: <b>${fmt(amt * r)} Bs</b>`
-      : `${label}: <b>$ ${fmt(amt / r)}</b>`;
-    $('twOut').innerHTML = line('BCV', rates.bcv) + '<br>' + line('USDT', rates.usdt);
-  }
-
-  let loading = false;
   async function load() {
-    if (loading) return;
-    loading = true;
-    const btn = $('twRefresh'), foot = $('twFoot');
-    btn.classList.add('spin');
-    foot.classList.remove('err');
     try {
-      let json;
+      let json = SAMPLE;
       if (API_URL) {
-        const ctrl = new AbortController();
-        const t = setTimeout(() => ctrl.abort(), 10_000);
-        const res = await fetch(API_URL, { signal: ctrl.signal, cache: 'no-store' });
-        clearTimeout(t);
+        const res = await fetch(API_URL, { cache: 'no-store', signal: AbortSignal.timeout(10_000) });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         json = await res.json();
-      } else {
-        json = SAMPLE;
       }
-      render(json);
-      foot.textContent = `${API_URL ? 'Actualizado' : 'Modo demo'} · ${new Date().toLocaleTimeString('es-VE')}`;
+      const bcv = Number(json?.data?.tasa);
+      const usdt = Number(json?.['usdt-ves']?.tasa);
+      if (!json?.success || !Number.isFinite(bcv) || !Number.isFinite(usdt)) throw new Error('Respuesta inválida');
+
+      bcvEl.innerHTML  = `${fmt(bcv)} <small>Bs</small>`;
+      usdtEl.innerHTML = `${fmt(usdt)} <small>Bs</small>`;
     } catch (e) {
-      foot.classList.add('err');
-      // Si ya había datos se conservan; solo se avisa del fallo
-      foot.textContent = `Error: ${e.name === 'AbortError' ? 'timeout' : e.message}${rates ? ' (mostrando último dato)' : ''}`;
-    } finally {
-      btn.classList.remove('spin');
-      loading = false;
+      console.error('[tasas]', e); // conserva el último valor mostrado
     }
   }
-
-  $('twRefresh').addEventListener('click', load);
-  $('twAmount').addEventListener('input', calc);
-  $('twDir').addEventListener('change', calc);
 
   load();
   setInterval(() => { if (!document.hidden) load(); }, REFRESH_MS);
